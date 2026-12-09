@@ -44,7 +44,7 @@ spec:
       serviceAccountName: pt-cluster-s3-access-role
       containers:
         - name: outline
-          image: outlinewiki/outline:1.10.1
+          image: 829786863576.dkr.ecr.us-east-1.amazonaws.com/outline:1.10.1
           ports:
             - name: http
               containerPort: 3000

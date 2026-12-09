@@ -15,3 +15,28 @@ jobs:
         type=ref,event=branch
         type=semver,pattern={{version}}
         type=semver,pattern={{major}}.{{minor}}
+
+  push-ecr:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      ECR_IMAGE: 829786863576.dkr.ecr.us-east-1.amazonaws.com/outline
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::829786863576:role/<github-ecr-push-role>
+          aws-region: us-east-1
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Copy image to ECR
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"   # v1.10.1 -> 1.10.1, same tag the publish job uses
+          docker buildx imagetools create \
+            --tag "$ECR_IMAGE:$TAG" \
+            "outlinewiki/outline:$TAG"
