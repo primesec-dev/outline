@@ -1,0 +1,90 @@
+# Kubernetes deployment of Outline on the EKS cluster pt-cluster (AWS account 829786863576, us-east-1).
+# Mirrors the live Helm release "outline" (chart outline-0.9.5): namespace outline, Deployment outline
+# running the image this repository publishes (outlinewiki/outline, see .github/workflows/docker.yml),
+# Service outline on port 3000, and the IRSA service account pt-cluster-s3-access-role.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: outline
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pt-cluster-s3-access-role
+  namespace: outline
+  labels:
+    app.kubernetes.io/name: outline
+    app.kubernetes.io/instance: outline
+    app.kubernetes.io/version: "1.10.1"
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::829786863576:role/pt-cluster-s3-access-role
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: outline
+  namespace: outline
+  labels:
+    app.kubernetes.io/name: outline
+    app.kubernetes.io/instance: outline
+    app.kubernetes.io/version: "1.10.1"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: outline
+      app.kubernetes.io/instance: outline
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: outline
+        app.kubernetes.io/instance: outline
+        app.kubernetes.io/version: "1.10.1"
+    spec:
+      serviceAccountName: pt-cluster-s3-access-role
+      containers:
+        - name: outline
+          image: outlinewiki/outline:1.10.1
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          env:
+            - { name: NODE_ENV, value: production }
+            - { name: PORT, value: "3000" }
+            - { name: URL, value: "https://outline.example.com" }
+            - { name: FORCE_HTTPS, value: "true" }
+            - { name: FILE_STORAGE, value: s3 }
+            - { name: AWS_REGION, value: us-east-1 }
+            - name: SECRET_KEY
+              valueFrom: { secretKeyRef: { name: outline-auto-generated-secret, key: SECRET_KEY } }
+            - name: UTILS_SECRET
+              valueFrom: { secretKeyRef: { name: outline-auto-generated-secret, key: UTILS_SECRET } }
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: outline-postgresql, key: DATABASE_URL } }
+            - name: REDIS_HOST
+              valueFrom: { secretKeyRef: { name: outline-redis, key: REDIS_HOST } }
+          envFrom:
+            - secretRef: { name: outline-auth-secret }
+            - secretRef: { name: outline-smtp-secret }
+            - secretRef: { name: outline-integrations-secret }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: outline
+  namespace: outline
+  labels:
+    app.kubernetes.io/name: outline
+    app.kubernetes.io/instance: outline
+    app.kubernetes.io/version: "1.10.1"
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: outline
+    app.kubernetes.io/instance: outline
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP
