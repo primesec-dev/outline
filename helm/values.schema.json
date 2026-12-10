@@ -182,6 +182,27 @@
       "title": "securityContext",
       "type": "object"
     },
+    "loadBalancerSourceRanges": {
+      "additionalProperties": false,
+      "description": "Source CIDR allowlists for the outline-lb (internal) and outline-lb-ext (internet-facing) NLB Services.",
+      "properties": {
+        "external": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "internal": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "service": {
       "additionalProperties": false,
       "description": "This is for setting up a service more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/",

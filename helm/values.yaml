@@ -86,6 +86,13 @@ service:
   # -- Additional service annotations
   annotations: {}
 
+# -- Source address allowlists for the outline-lb (internal) and outline-lb-ext (internet-facing)
+# NLB Services. Left empty in git on purpose: pass the real CIDRs at deploy time from a
+# private values file or --set. An empty list removes the allowlist from the Service.
+loadBalancerSourceRanges:
+  internal: []
+  external: []
+
 # -- This is for setting up the secret key. It will be auto generated if not set and external secret is not set.
 secretKey: ""
 
